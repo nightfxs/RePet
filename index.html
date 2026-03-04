@@ -1,0 +1,1673 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RePet — Lost & Found Pets</title>
+  <meta name="description" content="Lost/Found pets platform: map, filters, safe contact, anti-fake, reports. MVP in one file." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --ink:#0f172a;
+      --muted:#51607a;
+      --line:#e6e8f0;
+      --shadow: 0 14px 38px rgba(16,24,40,.10);
+      --shadow2: 0 20px 60px rgba(16,24,40,.14);
+      --r:18px;
+      --r2:22px;
+
+      --brand:#2f6bff;
+      --brand2:#00c2ff;
+      --ok:#12b981;
+      --bad:#ef4444;
+      --warn:#f59e0b;
+      --chip:#eef2ff;
+      --chip2:#f1f5f9;
+
+      --focus: 0 0 0 4px rgba(47,107,255,.18);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(1200px 700px at 20% -20%, rgba(47,107,255,.14), transparent 60%),
+        radial-gradient(900px 600px at 90% 0%, rgba(0,194,255,.10), transparent 55%),
+        var(--bg);
+    }
+    a{color:inherit}
+    .wrap{max-width:1240px;margin:0 auto;padding:18px 16px 50px}
+    .top{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    }
+    .brand{
+      display:flex;align-items:center;gap:12px;
+    }
+    .logo{
+      width:44px;height:44px;border-radius:16px;
+      background:linear-gradient(135deg,var(--brand),var(--brand2));
+      display:grid;place-items:center;
+      box-shadow:0 12px 26px rgba(47,107,255,.25);
+    }
+    .brand h1{margin:0;font-size:16px;font-weight:900}
+    .brand p{margin:0;font-size:12px;color:var(--muted)}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+
+    .btn{
+      border:1px solid var(--line);
+      background:#fff;
+      color:var(--ink);
+      padding:10px 12px;
+      border-radius:14px;
+      cursor:pointer;
+      transition:.15s transform,.15s box-shadow,.15s border;
+      display:inline-flex;align-items:center;gap:8px;
+      box-shadow:0 8px 20px rgba(16,24,40,.05);
+      user-select:none;
+      white-space:nowrap;
+    }
+    .btn:hover{transform:translateY(-1px);box-shadow:0 14px 30px rgba(16,24,40,.08);border-color:#d9ddea}
+    .btn:active{transform:translateY(0)}
+    .btn.primary{
+      border-color:rgba(47,107,255,.35);
+      background:linear-gradient(135deg, rgba(47,107,255,.95), rgba(0,194,255,.75));
+      color:#fff;
+      box-shadow:0 18px 42px rgba(47,107,255,.25);
+    }
+    .btn.ghost{background:transparent;box-shadow:none}
+    .btn.danger{border-color:rgba(239,68,68,.35);background:#fff;color:#b91c1c}
+    .btn.small{padding:8px 10px;border-radius:12px;font-size:12px}
+
+    .hero{
+      margin-top:14px;
+      border:1px solid var(--line);
+      background:var(--card);
+      border-radius:var(--r2);
+      box-shadow:var(--shadow2);
+      padding:16px;
+      display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    }
+    .hero h2{margin:0;font-size:20px;line-height:1.25}
+    .hero p{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.55;max-width:900px}
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .chip{
+      padding:6px 10px;border-radius:999px;
+      background:var(--chip);
+      border:1px solid #e7ebff;
+      font-size:12px;font-weight:700;color:#21316b;
+      display:inline-flex;align-items:center;gap:8px;
+    }
+
+    .grid{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:14px;
+      align-items:start;
+    }
+    @media (max-width:980px){ .grid{grid-template-columns:1fr} }
+
+    .card{
+      border:1px solid var(--line);
+      background:var(--card);
+      border-radius:var(--r2);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .card header{
+      padding:12px 14px;
+      border-bottom:1px solid var(--line);
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    }
+    .card header h3{margin:0;font-size:13px;font-weight:900}
+    .card header .sub{margin:0;font-size:12px;color:var(--muted)}
+    .content{padding:12px 14px}
+
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media (max-width:520px){ .row2{grid-template-columns:1fr} }
+
+    .field{display:grid;gap:6px}
+    .field label{font-size:12px;color:var(--muted);font-weight:700}
+    .field input,.field select,.field textarea{
+      width:100%;
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px 12px;
+      background:#fff;
+      color:var(--ink);
+      outline:none;
+      transition:.12s box-shadow,.12s border;
+    }
+    .field textarea{min-height:92px;resize:vertical}
+    .field input:focus,.field select:focus,.field textarea:focus{box-shadow:var(--focus);border-color:rgba(47,107,255,.35)}
+    .hint{font-size:12px;color:var(--muted);line-height:1.45}
+
+    #mainMap{height:480px;border-radius:16px;border:1px solid var(--line);overflow:hidden}
+    .mapbar{
+      margin-top:10px;
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      color:var(--muted);font-size:12px;
+    }
+    .pill{
+      padding:5px 9px;border-radius:999px;
+      background:var(--chip2);
+      border:1px solid var(--line);
+      font-size:12px;font-weight:800;color:#334155;
+      display:inline-flex;align-items:center;gap:6px;
+    }
+    .pill.ok{background:rgba(18,185,129,.12);border-color:rgba(18,185,129,.25);color:#0f5132}
+    .pill.bad{background:rgba(239,68,68,.10);border-color:rgba(239,68,68,.20);color:#7f1d1d}
+    .pill.star{background:rgba(47,107,255,.10);border-color:rgba(47,107,255,.20);color:#1e3a8a}
+    .pill.warn{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.25);color:#7a4b00}
+
+    .list{display:grid;gap:10px}
+    .item{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:12px;
+      display:grid;
+      grid-template-columns:64px 1fr;
+      gap:12px;
+      cursor:pointer;
+      transition:.15s transform,.15s box-shadow,.15s border;
+      background:#fff;
+    }
+    .item:hover{transform:translateY(-1px);box-shadow:0 14px 30px rgba(16,24,40,.08);border-color:#d9ddea}
+    .item.active{border-color:rgba(47,107,255,.35);box-shadow:0 16px 36px rgba(47,107,255,.10)}
+    .thumb{
+      width:64px;height:64px;border-radius:14px;
+      border:1px solid var(--line);
+      background:#f8fafc;
+      overflow:hidden;
+      display:grid;place-items:center;
+      font-weight:900;color:#64748b;
+    }
+    .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .itTitle{margin:0;font-size:13px;font-weight:900;line-height:1.2}
+    .itDesc{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.35}
+    .itMeta{margin-top:8px;color:var(--muted);font-size:11px;display:flex;gap:10px;flex-wrap:wrap}
+
+    .split{
+      display:grid;gap:12px;
+    }
+    .bigImg{
+      width:100%;aspect-ratio:16/10;
+      border-radius:16px;border:1px solid var(--line);
+      background:#f8fafc;
+      overflow:hidden;display:grid;place-items:center;
+      color:#64748b;font-weight:900;
+    }
+    .bigImg img{width:100%;height:100%;object-fit:cover;display:block}
+    .kv{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:10px 12px;
+      background:#fff;
+      display:grid;gap:8px;
+    }
+    .kv .line{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+    .kv .line b{color:var(--ink)}
+
+    .note{
+      padding:10px 12px;border-radius:16px;
+      border:1px solid rgba(245,158,11,.25);
+      background:rgba(245,158,11,.10);
+      color:#6a4200;font-size:12px;line-height:1.45;
+      font-weight:600;
+    }
+
+    .toast{
+      position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+      background:#0b1220;
+      color:#fff;
+      padding:10px 12px;border-radius:14px;
+      box-shadow:0 22px 60px rgba(0,0,0,.24);
+      display:flex;gap:10px;align-items:center;justify-content:space-between;
+      max-width:min(760px, calc(100vw - 28px));
+      opacity:0;pointer-events:none;
+      transition:.18s opacity,.18s transform;
+      z-index:999;
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+    .toast button{
+      border:1px solid rgba(255,255,255,.18);
+      background:rgba(255,255,255,.08);
+      color:#fff;
+      border-radius:12px;
+      padding:6px 10px;
+      cursor:pointer;
+    }
+
+    dialog{
+      border:none;
+      width:min(920px, calc(100vw - 24px));
+      border-radius:22px;
+      padding:0;
+      box-shadow:0 30px 90px rgba(0,0,0,.30);
+      overflow:hidden;
+    }
+    dialog::backdrop{background:rgba(15,23,42,.55);backdrop-filter: blur(6px)}
+    .modalHead{
+      background:#fff;
+      padding:12px 14px;
+      border-bottom:1px solid var(--line);
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+    }
+    .modalHead h4{margin:0;font-size:13px;font-weight:900}
+    .x{
+      width:40px;height:40px;border-radius:14px;
+      border:1px solid var(--line);
+      background:#fff;cursor:pointer;
+      display:grid;place-items:center;
+    }
+    .modalBody{padding:12px 14px;background:#fff}
+    .twoCol{display:grid;grid-template-columns:1fr .9fr;gap:12px}
+    @media (max-width:900px){ .twoCol{grid-template-columns:1fr} }
+
+    /* Location Picker */
+    #pickMap{height:420px;border-radius:16px;border:1px solid var(--line);overflow:hidden}
+    .pickerTop{
+      display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+      margin-bottom:10px;
+    }
+
+    .footer{
+      margin-top:12px;
+      display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+      color:var(--muted);font-size:12px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 21s-7-4.7-7-10.2C5 7.7 7.2 6 9.6 6c1.2 0 2.3.5 3.1 1.3C13.5 6.5 14.6 6 15.8 6 18.2 6 20.4 7.7 20.4 10.8 20.4 16.3 12 21 12 21Z" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>RePet</h1>
+          <p>Lost & Found · Map · Safe Contact · Anti-fake</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn ghost" id="btnSeed">✨ Demo</button>
+        <button class="btn" id="btnAdmin">🛡 Admin</button>
+        <button class="btn" id="btnLogin">👤 Login</button>
+        <button class="btn primary" id="btnCreate">➕ Create post</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div>
+        <h2>Платформа, яка реально допомагає повернути тварину швидше 🐾</h2>
+        <div class="chips">
+          <span class="chip">📍 Map</span>
+          <span class="chip">🔎 Filters</span>
+          <span class="chip">⭐ Favorites</span>
+          <span class="chip">🚩 Report</span>
+          <span class="chip">✏️ Edit/Delete</span>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnMyLoc">📌 My location</button>
+        <button class="btn" id="btnCopyHome">🔗 Copy link</button>
+      </div>
+    </section>
+
+    <div class="grid">
+      <!-- Left: Map + feed -->
+      <section class="card">
+        <header>
+          <div>
+            <h3>🗺 Map + Feed</h3>
+            <div class="sub">Клік по маркеру або по посту — відкриє деталі справа</div>
+          </div>
+          <div class="row">
+            <span class="pill" id="pillCount">0</span>
+            <span class="pill star" id="pillFav">⭐ 0</span>
+            <button class="btn small" id="btnMapMode">Map: filtered</button>
+          </div>
+        </header>
+        <div class="content">
+          <div id="mainMap"></div>
+          <div class="mapbar">
+            <div class="row">
+              <span class="pill" id="pillAnchor">Anchor: off</span>
+              <span class="pill warn" id="pillDist">Distance: off</span>
+            </div>
+            <div class="row">
+              <button class="btn small" id="btnResetAll">↩️ Reset</button>
+              <button class="btn small" id="btnClear">🧹 Clear</button>
+            </div>
+          </div>
+
+          <div class="row2" style="margin-top:12px">
+            <div class="field">
+              <label>Search</label>
+              <input id="q" placeholder="title / description / area..." />
+            </div>
+            <div class="field">
+              <label>View</label>
+              <select id="view">
+                <option value="all">All posts</option>
+                <option value="mine">My posts</option>
+                <option value="fav">⭐ Favorites</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row2" style="margin-top:12px">
+            <div class="field">
+              <label>Kind</label>
+              <select id="fKind">
+                <option value="all">All</option>
+                <option value="lost">🟥 Lost</option>
+                <option value="found">🟩 Found</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Status</label>
+              <select id="fStatus">
+                <option value="all">All</option>
+                <option value="active">Active</option>
+                <option value="reunited">Reunited ✅</option>
+                <option value="closed">Closed</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row2" style="margin-top:12px">
+            <div class="field">
+              <label>Pet</label>
+              <select id="fPet">
+                <option value="all">All</option>
+                <option value="dog">🐶 Dog</option>
+                <option value="cat">🐱 Cat</option>
+                <option value="other">🐾 Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Sort</label>
+              <select id="sort">
+                <option value="new">Newest</option>
+                <option value="old">Oldest</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row2" style="margin-top:12px">
+            <div class="field">
+              <label>Area contains</label>
+              <input id="fArea" placeholder="Lviv / Sykhiv..." />
+            </div>
+            <div class="field">
+              <label>Distance from anchor</label>
+              <select id="fDist">
+                <option value="0">off</option>
+                <option value="1">1 km</option>
+                <option value="3">3 km</option>
+                <option value="5">5 km</option>
+                <option value="10">10 km</option>
+                <option value="20">20 km</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row2" style="margin-top:12px">
+            <div class="field">
+              <label>From</label>
+              <input id="fFrom" type="date" />
+            </div>
+            <div class="field">
+              <label>To</label>
+              <input id="fTo" type="date" />
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="list" id="list"></div>
+
+          <div class="footer">
+            <div>© <span id="year"></span> <b>fuckerdreams™</b> · RePet MVP</div>
+            <div class="hint">Tip: натисни “My location” → Distance почне працювати</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Details -->
+      <aside class="card">
+        <header>
+          <div>
+            <h3>📌 Details</h3>
+            <div class="sub">Вибери пост зліва, щоб відкрити</div>
+          </div>
+          <div class="row">
+            <button class="btn small" id="btnShare" disabled>🔗 Share</button>
+            <button class="btn small" id="btnFav" disabled>⭐ Favorite</button>
+            <button class="btn small" id="btnMaps" disabled>🗺 Maps</button>
+          </div>
+        </header>
+
+        <div class="content">
+          <div id="emptyDetails" class="note">
+            👀 Тут будуть деталі. Натисни на будь-який пост у списку або на маркер на карті.
+          </div>
+
+          <div id="details" class="split" style="display:none">
+            <div class="bigImg" id="dImg">Photo</div>
+
+            <div class="row" style="justify-content:space-between">
+              <div class="row">
+                <span class="pill" id="dKind"></span>
+                <span class="pill" id="dPet"></span>
+                <span class="pill" id="dStatus"></span>
+              </div>
+              <div class="row">
+                <button class="btn small" id="btnEdit">✏️ Edit</button>
+                <button class="btn small danger" id="btnDelete">🗑 Delete</button>
+              </div>
+            </div>
+
+            <div style="font-weight:900;font-size:14px" id="dTitle"></div>
+            <div class="hint" id="dDesc"></div>
+
+            <div class="kv" id="dKV"></div>
+
+            <div class="row2">
+              <button class="btn primary" id="btnSimilar">🧠 Find similar</button>
+              <button class="btn danger" id="btnReport">🚩 Report</button>
+            </div>
+
+            <div class="card" style="box-shadow:none;border-radius:18px">
+              <header>
+                <div>
+                  <h3>✉️ Safe contact</h3>
+                  <div class="sub">Контакт постера приховано</div>
+                </div>
+              </header>
+              <div class="content">
+                <div class="field">
+                  <label>Your contact</label>
+                  <input id="msgFrom" placeholder="email або @telegram" maxlength="60"/>
+                </div>
+                <div class="field" style="margin-top:10px">
+                  <label>Message</label>
+                  <textarea id="msgText" placeholder="Де бачили? Коли? Є фото?"></textarea>
+                </div>
+                <div class="row" style="margin-top:10px;justify-content:space-between">
+                  <div class="hint">Demo: показує “успіх”, не шле в інтернет</div>
+                  <button class="btn primary" id="btnSend">📨 Send</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="hint" id="dMeta"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <span id="toastText">OK</span>
+    <button id="toastBtn">Close</button>
+  </div>
+
+  <!-- Login -->
+  <dialog id="loginDialog">
+    <div class="modalHead">
+      <h4>👤 Login (MVP)</h4>
+      <button class="x" id="xLogin">✕</button>
+    </div>
+    <div class="modalBody">
+      <div class="note">
+        Це MVP-логін: <b>нік + PIN</b>. Дає вкладку <b>My posts</b> і право редагувати/видаляти свої.
+      </div>
+      <div class="row2" style="margin-top:12px">
+        <div class="field">
+          <label>Nickname</label>
+          <input id="nick" placeholder="night" maxlength="24"/>
+        </div>
+        <div class="field">
+          <label>PIN</label>
+          <input id="pin" placeholder="1234" maxlength="10"/>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;justify-content:flex-end">
+        <button class="btn" id="btnLogout">🚪 Logout</button>
+        <button class="btn primary" id="btnDoLogin">✅ Login</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Create/Edit -->
+  <dialog id="postDialog">
+    <div class="modalHead">
+      <h4 id="postDialogTitle">➕ Create post</h4>
+      <button class="x" id="xPost">✕</button>
+    </div>
+    <div class="modalBody">
+      <div class="twoCol">
+        <div class="content" style="padding:0">
+          <div class="row2">
+            <div class="field">
+              <label>Kind</label>
+              <select id="pKind">
+                <option value="lost">🟥 Lost</option>
+                <option value="found">🟩 Found</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Status</label>
+              <select id="pStatus">
+                <option value="active">Active</option>
+                <option value="reunited">Reunited ✅</option>
+                <option value="closed">Closed</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row2" style="margin-top:10px">
+            <div class="field">
+              <label>Pet</label>
+              <select id="pPet">
+                <option value="dog">🐶 Dog</option>
+                <option value="cat">🐱 Cat</option>
+                <option value="other">🐾 Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Date</label>
+              <input id="pDate" type="date"/>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:10px">
+            <label>Area</label>
+            <input id="pArea" placeholder="Sykhiv, Lviv" maxlength="60"/>
+          </div>
+
+          <div class="field" style="margin-top:10px">
+            <label>Title</label>
+            <input id="pTitle" placeholder="Short: color / collar / features" maxlength="80"/>
+          </div>
+
+          <div class="field" style="margin-top:10px">
+            <label>Description</label>
+            <textarea id="pDesc" placeholder="More details: signs, behavior, what to do if seen..."></textarea>
+          </div>
+
+          <div class="row2" style="margin-top:10px">
+            <div class="field">
+              <label>Photo</label>
+              <input id="pPhoto" type="file" accept="image/*"/>
+              <div class="hint">Фото зберігається локально (для демо)</div>
+            </div>
+            <div class="field">
+              <label>Hidden contact</label>
+              <input id="pContact" placeholder="email або @telegram" maxlength="60"/>
+              <div class="hint">Не показуємо публічно, лише через форму</div>
+            </div>
+          </div>
+
+          <div class="note" style="margin-top:10px">
+            Anti-fake: мін. 20 символів опису + captcha-lite + rate-limit (3/10хв).
+          </div>
+        </div>
+
+        <div class="content" style="padding:0">
+          <div class="note">
+            📍 Локація вибирається в окремому вікні “Pick location”.
+            Так кліки по карті <b>точно працюють</b> (особливо на iPhone).
+          </div>
+
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" id="btnPickLoc">📍 Pick location</button>
+            <button class="btn" id="btnUseAnchor">🎯 Use anchor</button>
+          </div>
+
+          <div class="field" style="margin-top:10px">
+            <label>Selected coordinates</label>
+            <input id="pCoords" readonly placeholder="not selected"/>
+          </div>
+
+          <div class="row2" style="margin-top:10px">
+            <div class="field">
+              <label>Captcha</label>
+              <input id="capAns" placeholder="answer"/>
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button class="btn" id="btnCap">🔄 <span id="capLabel"></span></button>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:12px;justify-content:flex-end">
+            <button class="btn" id="btnSaveDraft">💾 Draft</button>
+            <button class="btn primary" id="btnPublish">🚀 Publish</button>
+          </div>
+
+          <div class="hint" style="margin-top:10px">
+            Якщо хочеш дистанцію: натисни <b>My location</b> або постав anchor на карті.
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Location Picker -->
+  <dialog id="pickDialog">
+    <div class="modalHead">
+      <h4>📍 Pick location (tap on the map)</h4>
+      <button class="x" id="xPick">✕</button>
+    </div>
+    <div class="modalBody">
+      <div class="pickerTop">
+        <div class="row">
+          <button class="btn" id="btnPickMyLoc">📌 My location</button>
+          <button class="btn" id="btnPickLviv">🏙 Lviv</button>
+          <button class="btn" id="btnPickClear">🧽 Clear</button>
+        </div>
+        <div class="row" style="min-width:min(520px,100%)">
+          <div class="field" style="flex:1;min-width:240px">
+            <label>Search place (optional)</label>
+            <input id="pickSearch" placeholder="e.g. Sykhiv Lviv, park, street..." />
+          </div>
+          <button class="btn" id="btnPickSearch">🔎 Search</button>
+        </div>
+      </div>
+
+      <div id="pickMap"></div>
+
+      <div class="mapbar">
+        <div class="row">
+          <span class="pill" id="pickCoords">not selected</span>
+          <span class="hint">Tip: tap once → marker, tap again → move marker</span>
+        </div>
+        <div class="row">
+          <button class="btn" id="btnPickCancel">Cancel</button>
+          <button class="btn primary" id="btnPickApply" disabled>✅ Use this location</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Admin -->
+  <dialog id="adminDialog">
+    <div class="modalHead">
+      <h4>🛡 Admin-lite (reports)</h4>
+      <button class="x" id="xAdmin">✕</button>
+    </div>
+    <div class="modalBody">
+      <div class="note">
+        Тут показуються пости з репортами. В реальному проді це була б модерація на бекенді.
+      </div>
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <span class="pill warn" id="adminCount">0 reported</span>
+        <button class="btn" id="btnAdminClear">🧹 Clear reports</button>
+      </div>
+      <div class="list" style="margin-top:12px" id="adminList"></div>
+    </div>
+  </dialog>
+
+  <input id="filePicker" type="file" accept="application/json" style="display:none" />
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script>
+    const $ = (id)=>document.getElementById(id);
+
+    const LS_POSTS="repet_posts_v3";
+    const LS_FAVS="repet_favs_v3";
+    const LS_USER="repet_user_v3";
+    const LS_RATE="repet_rate_v3";
+    const LS_DRAFT="repet_draft_v3";
+
+    const state={
+      map:null, layer:null,
+      mapAll:false,
+      anchor:null, // {lat,lng}
+      selectedId:null,
+      posts:[],
+      favs:new Set(),
+      user:null, // {nick}
+      cap:{a:0,b:0,ans:0},
+
+      // create/edit
+      editId:null,
+      createLoc:null, // {lat,lng}
+
+      // picker
+      pickMap:null,
+      pickMarker:null,
+      pickLoc:null
+    };
+
+    function toast(msg){
+      const t=$("toast"); $("toastText").textContent=msg;
+      t.classList.add("show");
+      clearTimeout(toast._tm);
+      toast._tm=setTimeout(()=>t.classList.remove("show"), 3600);
+    }
+    $("toastBtn").onclick=()=>$("toast").classList.remove("show");
+
+    function safeText(s){ return (s||"").toString().replace(/[<>]/g,""); }
+    function nowISODate(){
+      const d=new Date();
+      const tz=d.getTimezoneOffset()*60000;
+      return new Date(d.getTime()-tz).toISOString().slice(0,10);
+    }
+    function makeId(){ return Math.random().toString(16).slice(2)+Date.now().toString(16); }
+
+    function kmBetween(a,b){
+      const R=6371, toRad=x=>x*Math.PI/180;
+      const dLat=toRad(b.lat-a.lat), dLng=toRad(b.lng-a.lng);
+      const lat1=toRad(a.lat), lat2=toRad(b.lat);
+      const h=Math.sin(dLat/2)**2 + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
+      return 2*R*Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+
+    function kindLabel(k){ return k==="lost"?"🟥 Lost":"🟩 Found"; }
+    function petLabel(t){ return t==="dog"?"🐶 Dog":t==="cat"?"🐱 Cat":"🐾 Other"; }
+    function statusLabel(s){
+      if(s==="reunited") return "Reunited ✅";
+      if(s==="closed") return "Closed";
+      return "Active";
+    }
+
+    function loadAll(){
+      try{ state.posts = JSON.parse(localStorage.getItem(LS_POSTS)||"[]")||[]; }catch{ state.posts=[]; }
+      try{ state.favs = new Set(JSON.parse(localStorage.getItem(LS_FAVS)||"[]")||[]); }catch{ state.favs=new Set(); }
+      try{ state.user = JSON.parse(localStorage.getItem(LS_USER)||"null"); }catch{ state.user=null; }
+    }
+    function savePosts(){ localStorage.setItem(LS_POSTS, JSON.stringify(state.posts)); }
+    function saveFavs(){ localStorage.setItem(LS_FAVS, JSON.stringify(Array.from(state.favs))); }
+    function saveUser(){ localStorage.setItem(LS_USER, JSON.stringify(state.user)); }
+
+    function rateOk(){
+      let obj={ts:Date.now(),count:0};
+      try{ const raw=localStorage.getItem(LS_RATE); if(raw) obj=JSON.parse(raw); }catch{}
+      const now=Date.now(), win=10*60*1000;
+      if(now-obj.ts>win) obj={ts:now,count:0};
+      if(obj.count>=3) return {ok:false,leftMs:win-(now-obj.ts)};
+      obj.count++;
+      localStorage.setItem(LS_RATE, JSON.stringify(obj));
+      return {ok:true};
+    }
+
+    function makeCaptcha(){
+      const a=Math.floor(Math.random()*9)+1;
+      const b=Math.floor(Math.random()*9)+1;
+      state.cap={a,b,ans:a+b};
+      $("capLabel").textContent = `${a}+${b}=?`;
+    }
+
+    function copyText(txt){
+      navigator.clipboard?.writeText(txt).then(()=>toast("🔗 Copied")).catch(()=>toast("❌ Copy failed"));
+    }
+    function shareUrlFor(id){
+      const url=new URL(location.href.split("#")[0]);
+      url.hash="post="+encodeURIComponent(id);
+      return url.toString();
+    }
+    function openMaps(lat,lng){
+      window.open(`https://www.google.com/maps?q=${encodeURIComponent(lat+","+lng)}`,"_blank","noopener");
+    }
+
+    function initMainMap(){
+      state.map = L.map("mainMap", {zoomControl:true}).setView([49.8397,24.0297], 12);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom:19, attribution:"&copy; OpenStreetMap"
+      }).addTo(state.map);
+
+      state.layer = L.layerGroup().addTo(state.map);
+
+      // click on main map sets anchor (for distance)
+      state.map.on("click", (e)=>{
+        state.anchor = {lat:e.latlng.lat, lng:e.latlng.lng};
+        toast("🎯 Anchor set (for distance)");
+        renderAll();
+      });
+    }
+
+    function renderMap(){
+      state.layer.clearLayers();
+      const arr = state.mapAll ? visiblePostsRaw() : filteredPosts();
+      for(const p of arr){
+        const isActive = state.selectedId===p.id;
+        const color = p.kind==="lost" ? "#ef4444" : "#12b981";
+        const marker = L.circleMarker([p.lat,p.lng],{
+          radius: isActive ? 10 : 8,
+          color: color, weight: isActive?3:2, fillOpacity: .45
+        }).addTo(state.layer);
+        marker.on("click", ()=>selectPost(p.id,true));
+      }
+      if(state.anchor){
+        L.circleMarker([state.anchor.lat,state.anchor.lng],{
+          radius:7, color:"#2f6bff", weight:2, fillOpacity:.12
+        }).addTo(state.layer);
+      }
+    }
+
+    function visiblePostsRaw(){
+      const v=$("view").value;
+      if(v==="fav") return state.posts.filter(p=>state.favs.has(p.id));
+      if(v==="mine"){
+        if(!state.user?.nick) return [];
+        return state.posts.filter(p=>p.owner===state.user.nick);
+      }
+      return state.posts;
+    }
+
+    function passesFilters(p){
+      const q=$("q").value.trim().toLowerCase();
+      const kind=$("fKind").value;
+      const status=$("fStatus").value;
+      const pet=$("fPet").value;
+      const area=$("fArea").value.trim().toLowerCase();
+      const from=$("fFrom").value;
+      const to=$("fTo").value;
+      const dist=parseFloat($("fDist").value||"0");
+
+      if(kind!=="all" && p.kind!==kind) return false;
+      if(status!=="all" && (p.status||"active")!==status) return false;
+      if(pet!=="all" && p.petType!==pet) return false;
+      if(area && !p.area.toLowerCase().includes(area)) return false;
+      if(from && p.date<from) return false;
+      if(to && p.date>to) return false;
+
+      if(q){
+        const hay=(p.title+" "+p.desc+" "+p.area).toLowerCase();
+        if(!hay.includes(q)) return false;
+      }
+
+      if(dist>0){
+        if(!state.anchor) return false;
+        const d=kmBetween(state.anchor, {lat:p.lat,lng:p.lng});
+        if(d>dist) return false;
+      }
+      return true;
+    }
+
+    function filteredPosts(){
+      const sort=$("sort").value;
+      let arr=visiblePostsRaw().filter(p=>passesFilters(p));
+      arr.sort((a,b)=> sort==="new" ? (b.createdAt-a.createdAt) : (a.createdAt-b.createdAt));
+      return arr;
+    }
+
+    function renderCounters(){
+      $("pillCount").textContent = `${state.posts.length} posts`;
+      $("pillFav").textContent = `⭐ ${state.favs.size}`;
+      $("pillAnchor").textContent = state.anchor ? `Anchor: ${state.anchor.lat.toFixed(4)}, ${state.anchor.lng.toFixed(4)}` : "Anchor: off";
+      $("pillDist").textContent = ($("fDist").value==="0") ? "Distance: off" : `Distance: ${$("fDist").value} km`;
+    }
+
+    function renderList(){
+      const list=$("list");
+      list.innerHTML="";
+      const v=$("view").value;
+      if(v==="mine" && !state.user?.nick){
+        list.innerHTML = `<div class="note">👤 Увійди через Login, щоб бачити <b>My posts</b>.</div>`;
+        return;
+      }
+
+      const arr=filteredPosts();
+      if(arr.length===0){
+        list.innerHTML = `<div class="note">Немає постів за цими умовами. Натисни <b>Demo</b> або <b>Create post</b>.</div>`;
+        return;
+      }
+
+      for(const p of arr){
+        const el=document.createElement("div");
+        el.className="item"+(state.selectedId===p.id?" active":"");
+        el.onclick=()=>selectPost(p.id,false);
+
+        const thumb = p.photoData
+          ? `<img alt="photo" src="${p.photoData}"/>`
+          : `<div style="font-size:20px">${p.petType==="cat"?"🐱":"🐶"}</div>`;
+
+        const isFav=state.favs.has(p.id);
+        let distTxt="";
+        if(state.anchor){
+          const d=kmBetween(state.anchor,{lat:p.lat,lng:p.lng});
+          distTxt = ` · 📏 ${d.toFixed(1)}km`;
+        }
+
+        el.innerHTML=`
+          <div class="thumb">${thumb}</div>
+          <div>
+            <div class="row" style="justify-content:space-between;gap:10px">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <span class="pill ${p.kind==="lost"?"bad":"ok"}">${kindLabel(p.kind)}</span>
+                <span class="pill">${statusLabel(p.status||"active")}</span>
+                ${isFav?`<span class="pill star">⭐</span>`:""}
+              </div>
+              <span class="pill">${petLabel(p.petType)}</span>
+            </div>
+            <p class="itTitle">${safeText(p.title)}</p>
+            <p class="itDesc">${safeText(p.desc).slice(0,120)}${p.desc.length>120?"…":""}</p>
+            <div class="itMeta">📍 ${safeText(p.area)} · 📅 ${p.date}${distTxt}</div>
+          </div>
+        `;
+        list.appendChild(el);
+      }
+    }
+
+    function clearDetails(){
+      state.selectedId=null;
+      $("emptyDetails").style.display="block";
+      $("details").style.display="none";
+      $("btnShare").disabled=true;
+      $("btnFav").disabled=true;
+      $("btnMaps").disabled=true;
+      renderMap();
+    }
+
+    function selectPost(id, center){
+      const p=state.posts.find(x=>x.id===id);
+      if(!p){ toast("Post not found"); return; }
+      state.selectedId=id;
+
+      $("emptyDetails").style.display="none";
+      $("details").style.display="grid";
+
+      $("btnShare").disabled=false;
+      $("btnFav").disabled=false;
+      $("btnMaps").disabled=false;
+
+      $("btnFav").textContent = state.favs.has(id) ? "⭐ Favorited" : "⭐ Favorite";
+
+      $("dKind").textContent = kindLabel(p.kind);
+      $("dKind").className = "pill "+(p.kind==="lost"?"bad":"ok");
+      $("dPet").textContent = petLabel(p.petType);
+      $("dStatus").textContent = statusLabel(p.status||"active");
+      $("dStatus").className = "pill "+((p.status==="reunited")?"ok":(p.status==="closed")?"warn":"");
+
+      $("dTitle").textContent = p.title;
+      $("dDesc").textContent = p.desc;
+
+      $("dImg").innerHTML = p.photoData
+        ? `<img alt="photo" src="${p.photoData}"/>`
+        : `<div style="font-size:44px">${p.petType==="cat"?"🐱":"🐶"}</div>`;
+
+      $("dKV").innerHTML = `
+        <div class="line"><span>Area</span><b>${safeText(p.area)}</b></div>
+        <div class="line"><span>Date</span><b>${p.date}</b></div>
+        <div class="line"><span>Coords</span><b>${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</b></div>
+        <div class="line"><span>Owner</span><b>${safeText(p.owner||"anon")}</b></div>
+        <div class="line"><span>Reports</span><b>${p.reports||0}</b></div>
+      `;
+
+      // edit/delete only if owner
+      const canEdit = !!state.user?.nick && p.owner===state.user.nick;
+      $("btnEdit").disabled = !canEdit;
+      $("btnDelete").disabled = !canEdit;
+
+      if(center){
+        try{ state.map.setView([p.lat,p.lng], Math.max(state.map.getZoom(), 14)); }catch{}
+      }
+
+      // set hash
+      const url=new URL(location.href);
+      url.hash="post="+encodeURIComponent(p.id);
+      history.replaceState(null,"",url);
+
+      renderMap();
+      renderList();
+    }
+
+    function toggleFav(){
+      if(!state.selectedId) return;
+      if(state.favs.has(state.selectedId)) state.favs.delete(state.selectedId);
+      else state.favs.add(state.selectedId);
+      saveFavs();
+      renderCounters();
+      renderList();
+      $("btnFav").textContent = state.favs.has(state.selectedId) ? "⭐ Favorited" : "⭐ Favorite";
+      toast("⭐ Updated");
+    }
+
+    function reportSelected(){
+      const p=state.posts.find(x=>x.id===state.selectedId);
+      if(!p) return;
+      p.reports=(p.reports||0)+1;
+      savePosts();
+      renderCounters();
+      selectPost(p.id,false);
+      toast("🚩 Report sent (demo)");
+    }
+
+    function findSimilar(){
+      const p=state.posts.find(x=>x.id===state.selectedId);
+      if(!p) return;
+      $("fPet").value=p.petType;
+      $("fKind").value=(p.kind==="lost"?"found":"lost");
+      $("fStatus").value="active";
+      $("fArea").value=p.area.split(",")[0].trim();
+      $("q").value="";
+      $("fFrom").value="";
+      $("fTo").value="";
+      toast("🧠 Filters set for similar");
+      renderAll();
+    }
+
+    function sendMessage(){
+      const p=state.posts.find(x=>x.id===state.selectedId);
+      if(!p) return;
+      const from=safeText($("msgFrom").value.trim());
+      const text=safeText($("msgText").value.trim());
+      if(from.length<3) return toast("❌ Add your contact");
+      if(text.length<10) return toast("❌ Message too short");
+      $("msgFrom").value=""; $("msgText").value="";
+      toast("✅ Sent (demo). Poster contact is hidden.");
+    }
+
+    async function readFileAsDataUrl(file){
+      return new Promise((resolve)=>{
+        if(!file) return resolve(null);
+        const r=new FileReader();
+        r.onload=()=>resolve(r.result);
+        r.onerror=()=>resolve(null);
+        r.readAsDataURL(file);
+      });
+    }
+
+    function resetPostDialog(){
+      state.editId=null;
+      state.createLoc=null;
+      $("postDialogTitle").textContent="➕ Create post";
+      $("pKind").value="lost";
+      $("pStatus").value="active";
+      $("pPet").value="dog";
+      $("pDate").value=nowISODate();
+      $("pArea").value="";
+      $("pTitle").value="";
+      $("pDesc").value="";
+      $("pContact").value="";
+      $("pPhoto").value="";
+      $("pCoords").value="";
+      $("capAns").value="";
+      makeCaptcha();
+    }
+
+    function fillPostDialogForEdit(p){
+      state.editId=p.id;
+      state.createLoc={lat:p.lat,lng:p.lng};
+      $("postDialogTitle").textContent="✏️ Edit post";
+      $("pKind").value=p.kind;
+      $("pStatus").value=p.status||"active";
+      $("pPet").value=p.petType;
+      $("pDate").value=p.date;
+      $("pArea").value=p.area;
+      $("pTitle").value=p.title;
+      $("pDesc").value=p.desc;
+      $("pContact").value=p.contact||"";
+      $("pPhoto").value="";
+      $("pCoords").value = `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
+      $("capAns").value="";
+      makeCaptcha();
+    }
+
+    function validatePostInputs(){
+      const area=safeText($("pArea").value.trim());
+      const title=safeText($("pTitle").value.trim());
+      const desc=safeText($("pDesc").value.trim());
+      const contact=safeText($("pContact").value.trim());
+      const ans=parseInt(($("capAns").value||"").trim(),10);
+
+      if(area.length<3) return "Area min 3 chars";
+      if(title.length<4) return "Title min 4 chars";
+      if(desc.length<20) return "Description min 20 chars";
+      if(contact.length<3) return "Contact required";
+      if(!state.createLoc) return "Pick location first";
+      if(!Number.isFinite(ans) || ans!==state.cap.ans) return "Captcha wrong";
+      return null;
+    }
+
+    async function publishPost(){
+      const err=validatePostInputs();
+      if(err){ toast("❌ "+err); return; }
+
+      // rate limit only for new posts
+      if(!state.editId){
+        const rate=rateOk();
+        if(!rate.ok){
+          const mins=Math.ceil(rate.leftMs/60000);
+          toast("⏳ Limit 3/10min. Try in ~"+mins+" min");
+          return;
+        }
+      }
+
+      const photoData = await readFileAsDataUrl($("pPhoto").files[0]);
+
+      const base={
+        kind:$("pKind").value,
+        status:$("pStatus").value,
+        petType:$("pPet").value,
+        date:$("pDate").value || nowISODate(),
+        area:safeText($("pArea").value.trim()),
+        title:safeText($("pTitle").value.trim()),
+        desc:safeText($("pDesc").value.trim()),
+        contact:safeText($("pContact").value.trim()),
+        lat: state.createLoc.lat,
+        lng: state.createLoc.lng
+      };
+
+      if(state.editId){
+        const idx=state.posts.findIndex(x=>x.id===state.editId);
+        if(idx<0){ toast("❌ Not found"); return; }
+        const old=state.posts[idx];
+        // permission
+        if(!(state.user?.nick && old.owner===state.user.nick)){
+          toast("❌ No permission");
+          return;
+        }
+        state.posts[idx]={
+          ...old,
+          ...base,
+          photoData: photoData || old.photoData
+        };
+        savePosts();
+        $("postDialog").close();
+        toast("✅ Updated");
+        renderAll();
+        selectPost(old.id,true);
+        return;
+      }
+
+      const p={
+        id: makeId(),
+        ...base,
+        photoData: photoData || null,
+        createdAt: Date.now(),
+        owner: state.user?.nick || "anon",
+        reports: 0
+      };
+      state.posts.unshift(p);
+      savePosts();
+      $("postDialog").close();
+      toast("✅ Published");
+      renderAll();
+      selectPost(p.id,true);
+    }
+
+    function deleteSelected(){
+      const p=state.posts.find(x=>x.id===state.selectedId);
+      if(!p) return;
+      if(!(state.user?.nick && p.owner===state.user.nick)){
+        toast("❌ No permission");
+        return;
+      }
+      state.posts = state.posts.filter(x=>x.id!==p.id);
+      state.favs.delete(p.id);
+      savePosts(); saveFavs();
+      toast("🗑 Deleted");
+      clearDetails();
+      renderAll();
+    }
+
+    function editSelected(){
+      const p=state.posts.find(x=>x.id===state.selectedId);
+      if(!p) return;
+      if(!(state.user?.nick && p.owner===state.user.nick)){
+        toast("❌ No permission");
+        return;
+      }
+      resetPostDialog();
+      fillPostDialogForEdit(p);
+      $("postDialog").showModal();
+      // ensure picker map not needed for edit, but available
+    }
+
+    function saveDraft(){
+      const draft={
+        kind:$("pKind").value,
+        status:$("pStatus").value,
+        petType:$("pPet").value,
+        date:$("pDate").value,
+        area:$("pArea").value,
+        title:$("pTitle").value,
+        desc:$("pDesc").value,
+        contact:$("pContact").value,
+        loc: state.createLoc
+      };
+      localStorage.setItem(LS_DRAFT, JSON.stringify(draft));
+      toast("💾 Draft saved");
+    }
+    function loadDraft(){
+      const raw=localStorage.getItem(LS_DRAFT);
+      if(!raw) return;
+      try{
+        const d=JSON.parse(raw);
+        $("pKind").value=d.kind||"lost";
+        $("pStatus").value=d.status||"active";
+        $("pPet").value=d.petType||"dog";
+        $("pDate").value=d.date||nowISODate();
+        $("pArea").value=d.area||"";
+        $("pTitle").value=d.title||"";
+        $("pDesc").value=d.desc||"";
+        $("pContact").value=d.contact||"";
+        if(d.loc && typeof d.loc.lat==="number"){
+          state.createLoc={lat:d.loc.lat,lng:d.loc.lng};
+          $("pCoords").value=`${d.loc.lat.toFixed(5)}, ${d.loc.lng.toFixed(5)}`;
+        }
+        toast("↩️ Draft loaded");
+      }catch{}
+    }
+
+    function initPickerMap(){
+      if(state.pickMap) return;
+      state.pickMap = L.map("pickMap", {zoomControl:true}).setView([49.8397,24.0297], 13);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom:19, attribution:"&copy; OpenStreetMap"
+      }).addTo(state.pickMap);
+
+      state.pickMap.on("click", (e)=>{
+        setPickLoc(e.latlng.lat, e.latlng.lng, true);
+      });
+    }
+
+    function setPickLoc(lat,lng, enableApply){
+      state.pickLoc={lat,lng};
+      $("pickCoords").textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      if(state.pickMarker) state.pickMarker.remove();
+      state.pickMarker = L.marker([lat,lng], {draggable:true}).addTo(state.pickMap);
+      state.pickMarker.on("dragend", ()=>{
+        const p=state.pickMarker.getLatLng();
+        setPickLoc(p.lat,p.lng,true);
+      });
+      if(enableApply) $("btnPickApply").disabled=false;
+    }
+
+    function openPicker(){
+      $("btnPickApply").disabled = !state.pickLoc;
+      $("pickCoords").textContent = state.pickLoc ? `${state.pickLoc.lat.toFixed(5)}, ${state.pickLoc.lng.toFixed(5)}` : "not selected";
+      $("pickDialog").showModal();
+
+      // IMPORTANT: on iOS, Leaflet in dialog needs invalidateSize
+      setTimeout(()=>{
+        initPickerMap();
+        state.pickMap.invalidateSize(true);
+        if(state.pickLoc){
+          setPickLoc(state.pickLoc.lat,state.pickLoc.lng,true);
+          state.pickMap.setView([state.pickLoc.lat,state.pickLoc.lng], Math.max(state.pickMap.getZoom(), 14));
+        }
+      }, 80);
+    }
+
+    function applyPicker(){
+      if(!state.pickLoc) return;
+      state.createLoc={...state.pickLoc};
+      $("pCoords").value = `${state.createLoc.lat.toFixed(5)}, ${state.createLoc.lng.toFixed(5)}`;
+      $("pickDialog").close();
+      toast("📍 Location selected");
+    }
+
+    async function pickerSearch(){
+      const q=$("pickSearch").value.trim();
+      if(!q) return toast("Type a place to search");
+      try{
+        // Nominatim (OpenStreetMap) search
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1`;
+        const res = await fetch(url, {headers: {"Accept":"application/json"}});
+        const data = await res.json();
+        if(!data || !data[0]) return toast("Not found");
+        const lat=parseFloat(data[0].lat), lng=parseFloat(data[0].lon);
+        if(!Number.isFinite(lat) || !Number.isFinite(lng)) return toast("Bad result");
+        setPickLoc(lat,lng,true);
+        state.pickMap.setView([lat,lng], 15);
+        toast("🔎 Found");
+      }catch(e){
+        toast("❌ Search failed (internet?)");
+      }
+    }
+
+    function openAdmin(){
+      const rep = state.posts.filter(p=>(p.reports||0)>0).sort((a,b)=>(b.reports||0)-(a.reports||0));
+      $("adminCount").textContent = `${rep.length} reported`;
+      const list=$("adminList");
+      list.innerHTML="";
+      if(rep.length===0){
+        list.innerHTML = `<div class="note">Немає репортів 🎉</div>`;
+      }else{
+        for(const p of rep){
+          const el=document.createElement("div");
+          el.className="item";
+          const thumb = p.photoData ? `<img alt="photo" src="${p.photoData}"/>` : `<div style="font-size:20px">${p.petType==="cat"?"🐱":"🐶"}</div>`;
+          el.innerHTML=`
+            <div class="thumb">${thumb}</div>
+            <div>
+              <div class="row" style="justify-content:space-between">
+                <div class="row">
+                  <span class="pill ${p.kind==="lost"?"bad":"ok"}">${kindLabel(p.kind)}</span>
+                  <span class="pill warn">🚩 ${p.reports||0}</span>
+                </div>
+                <span class="pill">${petLabel(p.petType)}</span>
+              </div>
+              <p class="itTitle">${safeText(p.title)}</p>
+              <div class="itMeta">📍 ${safeText(p.area)} · Owner: ${safeText(p.owner||"anon")}</div>
+              <div class="row" style="margin-top:8px">
+                <button class="btn small" data-open="${p.id}">Open</button>
+                <button class="btn small danger" data-del="${p.id}">Delete</button>
+                <button class="btn small" data-clear="${p.id}">Clear reports</button>
+              </div>
+            </div>
+          `;
+          el.querySelector("[data-open]").onclick=()=>{
+            $("adminDialog").close();
+            selectPost(p.id,true);
+          };
+          el.querySelector("[data-del]").onclick=()=>{
+            // admin delete in MVP: allow delete even if not owner (moderation)
+            state.posts = state.posts.filter(x=>x.id!==p.id);
+            state.favs.delete(p.id);
+            savePosts(); saveFavs();
+            toast("🗑 Deleted (admin)");
+            openAdmin();
+            renderAll();
+            if(state.selectedId===p.id) clearDetails();
+          };
+          el.querySelector("[data-clear]").onclick=()=>{
+            const idx=state.posts.findIndex(x=>x.id===p.id);
+            if(idx>=0){
+              state.posts[idx].reports=0;
+              savePosts();
+              toast("✅ Reports cleared");
+              openAdmin();
+              renderAll();
+              if(state.selectedId===p.id) selectPost(p.id,false);
+            }
+          };
+          list.appendChild(el);
+        }
+      }
+      $("adminDialog").showModal();
+    }
+
+    function exportJSON(){
+      const data = JSON.stringify({version:3, posts:state.posts, favs:Array.from(state.favs)}, null, 2);
+      const blob=new Blob([data],{type:"application/json"});
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="repet_export.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast("📤 Exported");
+    }
+
+    function importJSONFile(file){
+      const r=new FileReader();
+      r.onload=()=>{
+        try{
+          const obj=JSON.parse(r.result);
+          const posts = Array.isArray(obj) ? obj : (obj.posts||[]);
+          if(!Array.isArray(posts)) throw new Error("bad");
+          const cleaned = posts.map(x=>({
+            id: x.id || makeId(),
+            kind: x.kind==="found"?"found":"lost",
+            status: ["active","reunited","closed"].includes(x.status)?x.status:"active",
+            petType: ["dog","cat","other"].includes(x.petType)?x.petType:"other",
+            date: (x.date||nowISODate()).slice(0,10),
+            area: safeText(x.area||""),
+            title: safeText(x.title||""),
+            desc: safeText(x.desc||""),
+            contact: safeText(x.contact||""),
+            photoData: x.photoData || null,
+            lat: Number(x.lat)||49.8397,
+            lng: Number(x.lng)||24.0297,
+            createdAt: Number(x.createdAt)||Date.now(),
+            owner: safeText(x.owner||"anon"),
+            reports: Number(x.reports)||0
+          }));
+          state.posts = cleaned.concat(state.posts);
+          savePosts();
+          toast("📥 Imported");
+          renderAll();
+        }catch(e){
+          toast("❌ Import error");
+        }
+      };
+      r.readAsText(file);
+    }
+
+    function seedDemo(){
+      const base=[
+        {kind:"lost", status:"active", petType:"cat", area:"Личаківський, Львів", title:"Зник чорний кіт з білою плямою", desc:"Зник біля парку. Чорний, біла пляма на грудях, може ховатись. Якщо бачили — напишіть.", lat:49.8454, lng:24.0522},
+        {kind:"found", status:"active", petType:"dog", area:"Франківський, Львів", title:"Знайдена маленька собака (беж)", desc:"Біля зупинки. Є нашийник. Без адреси — пишіть через форму.", lat:49.8228, lng:24.0114},
+        {kind:"lost", status:"reunited", petType:"dog", area:"Сихів, Львів", title:"(Знайдено) Пес схожий на хаскі", desc:"Оновлення: тварину повернули власнику ✅ Дякую всім!", lat:49.7894, lng:24.0605}
+      ];
+      for(const b of base){
+        state.posts.unshift({
+          id:makeId(),
+          ...b,
+          date: nowISODate(),
+          contact:"@repet_demo",
+          photoData:null,
+          createdAt: Date.now()-Math.floor(Math.random()*1000000),
+          owner: state.user?.nick || "anon",
+          reports: 0
+        });
+      }
+      savePosts();
+      toast("✨ Demo added");
+      renderAll();
+    }
+
+    function clearAll(){
+      localStorage.removeItem(LS_POSTS);
+      localStorage.removeItem(LS_FAVS);
+      localStorage.removeItem(LS_RATE);
+      localStorage.removeItem(LS_DRAFT);
+      state.posts=[];
+      state.favs=new Set();
+      state.anchor=null;
+      savePosts(); saveFavs();
+      clearDetails();
+      toast("🧹 Cleared");
+      renderAll();
+    }
+
+    function resetAllFilters(){
+      $("q").value="";
+      $("view").value="all";
+      $("fKind").value="all";
+      $("fStatus").value="all";
+      $("fPet").value="all";
+      $("fArea").value="";
+      $("fDist").value="0";
+      $("fFrom").value="";
+      $("fTo").value="";
+      $("sort").value="new";
+      toast("↩️ Reset");
+      renderAll();
+    }
+
+    function renderAll(){
+      renderCounters();
+      renderList();
+      renderMap();
+    }
+
+    function applyHashOpen(){
+      const h=(location.hash||"").replace("#","");
+      if(!h.startsWith("post=")) return;
+      const id=decodeURIComponent(h.slice(5));
+      const p=state.posts.find(x=>x.id===id);
+      if(p) selectPost(p.id,true);
+      else toast("Post from link not found");
+    }
+
+    // UI
+    function wireUI(){
+      $("year").textContent = new Date().getFullYear();
+
+      const rer=()=>renderAll();
+      ["q","view","fKind","fStatus","fPet","fArea","fDist","fFrom","fTo","sort"].forEach(id=>{
+        const el=$(id);
+        el.oninput=rer;
+        el.onchange=rer;
+      });
+
+      $("btnMapMode").onclick=()=>{
+        state.mapAll=!state.mapAll;
+        $("btnMapMode").textContent = state.mapAll ? "Map: all" : "Map: filtered";
+        toast(state.mapAll ? "Map shows ALL posts" : "Map shows FILTERED posts");
+        renderMap();
+      };
+
+      $("btnResetAll").onclick=resetAllFilters;
+      $("btnClear").onclick=clearAll;
+
+      $("btnSeed").onclick=seedDemo;
+
+      $("btnCopyHome").onclick=()=>copyText(new URL(location.href.split("#")[0]).toString());
+
+      $("btnMyLoc").onclick=()=>{
+        if(!navigator.geolocation) return toast("❌ Geolocation not available");
+        navigator.geolocation.getCurrentPosition((pos)=>{
+          const {latitude,longitude}=pos.coords;
+          state.anchor={lat:latitude,lng:longitude};
+          state.map.setView([latitude,longitude], 14);
+          toast("📌 Anchor = your location");
+          renderAll();
+        },()=>toast("❌ No permission for geolocation"), {enableHighAccuracy:true,timeout:8000});
+      };
+
+      // login
+      $("btnLogin").onclick=()=>{$("nick").value=state.user?.nick||""; $("pin").value=""; $("loginDialog").showModal();};
+      $("xLogin").onclick=()=>$("loginDialog").close();
+      $("btnDoLogin").onclick=()=>{
+        const nick=safeText($("nick").value.trim());
+        const pin=safeText($("pin").value.trim());
+        if(nick.length<2) return toast("❌ Nick too short");
+        if(pin.length<2) return toast("❌ PIN too short");
+        state.user={nick}; saveUser();
+        $("loginDialog").close();
+        toast("✅ Logged in as "+nick);
+        renderAll();
+      };
+      $("btnLogout").onclick=()=>{
+        state.user=null; saveUser();
+        toast("🚪 Logged out");
+        renderAll();
+        if($("view").value==="mine") renderAll();
+      };
+
+      // create/edit
+      $("btnCreate").onclick=()=>{
+        resetPostDialog();
+        loadDraft();
+        $("postDialog").showModal();
+      };
+      $("xPost").onclick=()=>$("postDialog").close();
+      $("btnCap").onclick=(e)=>{e.preventDefault(); makeCaptcha(); toast("Captcha refreshed");};
+      $("btnSaveDraft").onclick=saveDraft;
+
+      $("btnPickLoc").onclick=()=>{
+        // open picker, initialize with current loc (if any)
+        state.pickLoc = state.createLoc ? {...state.createLoc} : null;
+        openPicker();
+      };
+      $("btnUseAnchor").onclick=()=>{
+        if(!state.anchor) return toast("❌ No anchor. Click map or My location");
+        state.createLoc={...state.anchor};
+        $("pCoords").value = `${state.createLoc.lat.toFixed(5)}, ${state.createLoc.lng.toFixed(5)}`;
+        toast("🎯 Used anchor as post location");
+      };
+      $("btnPublish").onclick=publishPost;
+
+      // details buttons
+      $("btnShare").onclick=()=>{ if(!state.selectedId) return; copyText(shareUrlFor(state.selectedId)); };
+      $("btnFav").onclick=toggleFav;
+      $("btnMaps").onclick=()=>{
+        const p=state.posts.find(x=>x.id===state.selectedId);
+        if(!p) return;
+        openMaps(p.lat,p.lng);
+      };
+      $("btnReport").onclick=reportSelected;
+      $("btnSimilar").onclick=findSimilar;
+      $("btnSend").onclick=sendMessage;
+
+      $("btnEdit").onclick=editSelected;
+      $("btnDelete").onclick=deleteSelected;
+
+      // picker
+      $("xPick").onclick=()=>$("pickDialog").close();
+      $("btnPickCancel").onclick=()=>$("pickDialog").close();
+      $("btnPickApply").onclick=applyPicker;
+      $("btnPickClear").onclick=()=>{
+        state.pickLoc=null;
+        $("pickCoords").textContent="not selected";
+        $("btnPickApply").disabled=true;
+        if(state.pickMarker){ state.pickMarker.remove(); state.pickMarker=null; }
+      };
+      $("btnPickMyLoc").onclick=()=>{
+        if(!navigator.geolocation) return toast("❌ Geolocation not available");
+        navigator.geolocation.getCurrentPosition((pos)=>{
+          const {latitude,longitude}=pos.coords;
+          initPickerMap();
+          state.pickMap.setView([latitude,longitude], 15);
+          setPickLoc(latitude,longitude,true);
+          toast("📌 Picked your location");
+        },()=>toast("❌ No permission"), {enableHighAccuracy:true,timeout:8000});
+      };
+      $("btnPickLviv").onclick=()=>{
+        initPickerMap();
+        state.pickMap.setView([49.8397,24.0297], 13);
+        toast("🏙 Lviv");
+      };
+      $("btnPickSearch").onclick=pickerSearch;
+      $("pickSearch").addEventListener("keydown",(e)=>{
+        if(e.key==="Enter"){ e.preventDefault(); pickerSearch(); }
+      });
+
+      // admin
+      $("btnAdmin").onclick=openAdmin;
+      $("xAdmin").onclick=()=>$("adminDialog").close();
+      $("btnAdminClear").onclick=()=>{
+        for(const p of state.posts) p.reports=0;
+        savePosts();
+        toast("🧹 Reports cleared");
+        openAdmin();
+        renderAll();
+        if(state.selectedId) selectPost(state.selectedId,false);
+      };
+
+      // import/export
+      $("btnExport").onclick=exportJSON;
+      $("btnImport").onclick=()=>$("filePicker").click();
+      $("filePicker").onchange=(e)=>{
+        const f=e.target.files?.[0];
+        if(f) importJSONFile(f);
+        e.target.value="";
+      };
+    }
+
+    // Boot
+    loadAll();
+    initMainMap();
+    wireUI();
+    $("pDate").value=nowISODate();
+    makeCaptcha();
+    renderAll();
+    applyHashOpen();
+    window.addEventListener("hashchange", applyHashOpen);
+  </script>
+</body>
+</html>
